@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
@@ -29,7 +29,46 @@ export default function RezeptForm({
   const [beschreibung, setBeschreibung] = useState(rezept?.beschreibung ?? "");
   const [foto, setFoto] = useState<string | null>(rezept?.foto ?? null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [wochenplanAdded, setWochenplanAdded] = useState(initialImWochenplan ?? false);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout>>(null);
+  const isFirstRender = useRef(true);
+
+  const autoSave = useCallback(
+    (t: string, b: string, f: string | null) => {
+      if (isNew || !rezept || !t.trim()) return;
+      setSaved(false);
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+      autoSaveTimer.current = setTimeout(async () => {
+        setSaving(true);
+        try {
+          await fetch(`/api/rezepte/${rezept.slug}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ titel: t, beschreibung: b, foto: f }),
+          });
+          setSaved(true);
+        } finally {
+          setSaving(false);
+        }
+      }, 800);
+    },
+    [isNew, rezept]
+  );
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    autoSave(titel, beschreibung, foto);
+  }, [titel, beschreibung, foto, autoSave]);
+
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    };
+  }, []);
 
   async function handleSave() {
     if (!titel.trim()) return;
@@ -142,9 +181,15 @@ export default function RezeptForm({
         </div>
 
         <div className="rezept-form-actions">
-          <button className="btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? "Speichert..." : "Speichern"}
-          </button>
+          {isNew ? (
+            <button className="btn-primary" onClick={handleSave} disabled={saving}>
+              {saving ? "Speichert..." : "Speichern"}
+            </button>
+          ) : (
+            <span className="save-status">
+              {saving ? "Speichert..." : saved ? "✓ Gespeichert" : ""}
+            </span>
+          )}
         </div>
         </div>
       </div>
