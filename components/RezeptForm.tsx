@@ -18,15 +18,18 @@ type Rezept = {
 export default function RezeptForm({
   rezept,
   isNew,
+  imWochenplan: initialImWochenplan,
 }: {
   rezept?: Rezept;
   isNew?: boolean;
+  imWochenplan?: boolean;
 }) {
   const router = useRouter();
   const [titel, setTitel] = useState(rezept?.titel ?? "");
   const [beschreibung, setBeschreibung] = useState(rezept?.beschreibung ?? "");
   const [foto, setFoto] = useState<string | null>(rezept?.foto ?? null);
   const [saving, setSaving] = useState(false);
+  const [wochenplanAdded, setWochenplanAdded] = useState(initialImWochenplan ?? false);
 
   async function handleSave() {
     if (!titel.trim()) return;
@@ -61,13 +64,13 @@ export default function RezeptForm({
   }
 
   async function handleAddToWochenplan() {
-    if (!rezept) return;
+    if (!rezept || wochenplanAdded) return;
     await fetch("/api/wochenplan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rezeptSlug: rezept.slug }),
     });
-    alert("Zum Wochenplan hinzugefügt!");
+    setWochenplanAdded(true);
   }
 
   async function handleFotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -84,49 +87,50 @@ export default function RezeptForm({
 
   return (
     <>
-      <div className="rezept-toolbar">
-        <button onClick={() => router.push("/")}>← Zurück</button>
-        <div className="rezept-toolbar-actions">
-          {!isNew && (
-            <>
-              <button onClick={handleAddToWochenplan}>+ Wochenplan</button>
-              <button className="btn-danger" onClick={handleDelete}>
-                Löschen
-              </button>
-            </>
+      <div className="rezept-hero">
+        <label className="rezept-hero-img-label">
+          {foto ? (
+            <img className="rezept-hero-img" src={foto} alt="Rezeptfoto" />
+          ) : (
+            <div className="rezept-hero-empty">Foto hinzufügen</div>
           )}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFotoUpload}
+            hidden
+          />
+        </label>
+        <div className="rezept-hero-overlay">
+          <button onClick={() => router.push("/")}>← Zurück</button>
+          <div className="rezept-hero-actions">
+            {!isNew && (
+              <>
+                <button
+                  className="rezept-hero-btn"
+                  onClick={handleAddToWochenplan}
+                  disabled={wochenplanAdded}
+                >
+                  {wochenplanAdded ? "✓ Im Wochenplan" : "+ Wochenplan"}
+                </button>
+                <button className="btn-danger rezept-hero-btn" onClick={handleDelete}>
+                  Löschen
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="rezept-form">
+      <div className="main">
+        <div className="rezept-form">
         <div className="field field-title">
-          <label>Titel</label>
           <input
             type="text"
             value={titel}
             onChange={(e) => setTitel(e.target.value)}
             placeholder="Rezeptname..."
           />
-        </div>
-
-        <div className="field">
-          <label>Foto</label>
-          <div className="foto-upload">
-            <div className="foto-preview">
-              {foto ? (
-                <img src={foto} alt="Rezeptfoto" />
-              ) : (
-                "Kein Foto"
-              )}
-            </div>
-            <div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFotoUpload}
-              />
-            </div>
-          </div>
         </div>
 
         <div className="field">
@@ -141,6 +145,7 @@ export default function RezeptForm({
           <button className="btn-primary" onClick={handleSave} disabled={saving}>
             {saving ? "Speichert..." : "Speichern"}
           </button>
+        </div>
         </div>
       </div>
     </>

@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { rezepte } from "@/db/schema";
+import { rezepte, wochenplan } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import RezeptForm from "@/components/RezeptForm";
@@ -18,6 +18,12 @@ export default async function RezeptSeite({
 
   if (!rezept) notFound();
 
+  const imWochenplan = !!(await db
+    .select({ id: wochenplan.id })
+    .from(wochenplan)
+    .where(eq(wochenplan.rezeptSlug, slug))
+    .get());
+
   return (
     <RezeptForm
       rezept={{
@@ -26,6 +32,7 @@ export default async function RezeptSeite({
         beschreibung: rezept.beschreibung,
         foto: rezept.foto,
       }}
+      imWochenplan={imWochenplan}
     />
   );
 }

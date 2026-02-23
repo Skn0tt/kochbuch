@@ -13,7 +13,7 @@ import {
   type MDXEditorMethods,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
-import { forwardRef } from "react";
+import { forwardRef, useRef, useEffect, useCallback } from "react";
 
 type Props = {
   markdown: string;
@@ -22,11 +22,23 @@ type Props = {
 
 const MarkdownEditor = forwardRef<MDXEditorMethods, Props>(
   ({ markdown, onChange }, ref) => {
+    const mounted = useRef(false);
+    useEffect(() => {
+      mounted.current = true;
+    }, []);
+
+    const handleChange = useCallback(
+      (value: string) => {
+        if (mounted.current) onChange(value);
+      },
+      [onChange]
+    );
+
     return (
       <Editor
         ref={ref}
         markdown={markdown}
-        onChange={onChange}
+        onChange={handleChange}
         plugins={[
           headingsPlugin(),
           listsPlugin(),
