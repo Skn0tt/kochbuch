@@ -12,7 +12,7 @@
     "@orama/orama": "^3.1.18",
     "better-sqlite3": "^12.6.2",
     "drizzle-orm": "^0.45.1",
-    "next": "16.1.6",
+    "next": "16.1.7",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
